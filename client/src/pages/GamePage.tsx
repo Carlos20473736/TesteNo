@@ -239,15 +239,24 @@ export default function GamePage({ gameType }: GamePageProps) {
       .then((r) => r.json())
       .then((data) => {
         if (data.success) {
-          setImpressionCount(data.total_impressions || 0);
-          setClickCount(data.total_clicks || 0);
+          const serverImpressions = data.total_impressions || 0;
+          const serverClicks = data.total_clicks || 0;
+          setImpressionCount(serverImpressions);
+          setClickCount(serverClicks);
 
           // Verificar dados do ciclo
-          if (data.cycle) {
+          // OBS: o servidor externo usa required_impressions=20 e marca cycle.is_completed=true
+          // ao bater 20. Como queremos 100 impressões no frontend, ignoramos o ciclo do
+          // servidor enquanto a contagem local não atinge MAX_IMPRESSIONS.
+          const localCycleDone =
+            serverImpressions >= MAX_IMPRESSIONS && serverClicks >= MAX_CLICKS;
+
+          if (data.cycle && localCycleDone) {
             setCycleCompleted(data.cycle.is_completed || false);
             setSecondsUntilReset(data.cycle.seconds_until_reset || 0);
             setResetAt(data.cycle.reset_at || null);
           } else {
+            // Ainda não atingiu o objetivo local: ignora o ciclo do servidor.
             setCycleCompleted(false);
             setSecondsUntilReset(0);
             setResetAt(null);
